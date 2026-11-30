@@ -35,7 +35,7 @@ def classify(
     )  # temperature after evaporative cooling
     mode = (
         F.when(humidity_limited, "chiller")
-        .when(T < a, "free")
+        .when(T <= a, "free")  # "up to A" is allowed: exactly A is still free
         .when(supply_after_evap <= a, "evaporative")
         .when(
             F.lit(p["evap_assist"]), "hybrid"

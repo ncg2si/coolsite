@@ -166,3 +166,43 @@ def test_degree_hours_never_negative(spark, design):
         ).count()
         == 0
     )
+
+
+# ---------- boundary: T exactly at the threshold ----------
+# Test the boundary and one rounding step (0.1 °C, ERA5 precision) on each side.
+# Dry air (dew point 10 °C), so humidity never decides the mode here.
+def make_boundary_table(spark):
+    return spark.createDataFrame(
+        [
+            (A - 0.1, 18.0, 10.0),  # just below A
+            (A, 18.0, 10.0),  # exactly A
+            (A + 0.1, 18.0, 10.0),  # just above A
+        ],
+        ["temperature_c", "wet_bulb_c", "dew_point_c"],
+    )
+
+
+def test_boundary_direct(spark):
+    """T == A must be free cooling ('up to A' is allowed); above A needs evaporation."""
+    result = {
+        round(r["temperature_c"], 1): r["mode"]
+        for r in classify(make_boundary_table(spark), "direct").collect()
+    }
+    assert result[round(A - 0.1, 1)] == "free"
+    assert result[round(A, 1)] == "free"
+    assert result[round(A + 0.1, 1)] == "evaporative"
+
+
+# ---------- dry scenario: no water at all ----------
+DRY_PARAMS = {**DEFAULT_PARAMS, "eps_evap": 0.0, "evap_assist": False}
+
+
+@pytest.mark.parametrize("design", ["direct", "indirect"])
+def test_dry_scenario_never_uses_water(spark, design):
+    """eps_evap = 0 and evap_assist = False must give only free or chiller, and zero water."""
+    df = make_table(spark).select("temperature_c", "wet_bulb_c", "dew_point_c").unionByName(
+        make_boundary_table(spark)
+    )
+    result = classify(df, design, DRY_PARAMS)
+    assert result.filter(F.col("mode").isin("evaporative", "hybrid")).count() == 0
+    assert result.filter(F.col("water_degree") != 0).count() == 0
