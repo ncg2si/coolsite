@@ -2,7 +2,7 @@ from datetime import date, datetime, timedelta
 
 from pyspark.sql import functions as F
 
-from paths import SILVER
+from storage import read_table, table_exists
 
 LOOKBACK_DAYS = 7
 DELAY_DAYS = 7  # ERA5 - Land arrives 5 days late -> 7 for safety
@@ -32,10 +32,10 @@ def split_by_year(start: date, end: date) -> list[tuple[date, date]]:
 
 def get_watermarks(spark) -> dict:
     """Latest hour in silver per city: {city: datetime}. Cities without data are not in the dict."""
-    if not SILVER.exists():
+    if not table_exists(spark, "silver", "weather_hourly"):
         return {}
     rows = (
-        spark.read.parquet(str(SILVER))
+        read_table(spark, "silver", "weather_hourly")
         .groupBy("city")
         .agg(
             F.max("time").cast("timestamp_ntz").alias("watermark")
