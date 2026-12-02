@@ -125,6 +125,8 @@ Coverage over a selection = `SUM(total_hours) / SUM(expected_hours)`, computed i
 Main columns (full list: `data/seed/city_list_all.csv`, `cities_all.csv`):
 `city` (key, slug) · `name` · `country` · `region` · `cw_region` · `regulatory_zone` (EU / EEA / non-EU) · `scope` (project / outlook) · `my_group` (FLAP-D / challenger) · `cw2026_tier`, `cw2026_rank` · `lat`, `lon` · `timezone` · `climate_class` (Köppen) · `pfaf_id` (Aqueduct river basin) · `bws_annual_score` (0–5), `bws_annual_cat`, `bws_annual_label` · `bws_months_ge_4` (months with monthly water-stress score ≥ 4).
 
+**Baseline water stress** (WRI Aqueduct 4.0): the ratio of total water demand to available renewable surface and groundwater supplies. Water demand includes domestic, industrial, irrigation and livestock uses. Available renewable water supplies include the impact of upstream consumptive water users and large dams on downstream water availability. Higher values indicate more competition among users. Source: Kuzma et al. (2023), *Aqueduct 4.0: Updated Decision-Relevant Global Water Risk Indicators*, WRI.
+
 ### dim_year
 `year` (key) · `decade` (e.g. `1980s`) · `reference_period` (`before 1961` / `1961–1990` / `1991–2020` / `recent`; WMO reference periods).
 

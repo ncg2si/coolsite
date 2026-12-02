@@ -116,6 +116,7 @@ A site-selection team can therefore compare scenarios side by side – for examp
 ## 8. Water stress: a second, different data source
 
 - **What:** baseline water stress per river basin from WRI Aqueduct 4.0, annual and monthly, on a 0–5 scale.
+- **Definition:** The ratio of total water demand to available renewable surface and groundwater supplies. Water demand includes domestic, industrial, irrigation and livestock uses. Available renewable water supplies include the impact of upstream consumptive water users and large dams on downstream water availability. Higher values indicate more competition among users. Source: Kuzma et al. (2023), *Aqueduct 4.0: Updated Decision-Relevant Global Water Risk Indicators*, WRI.
 - **How:** static reference data, loaded once. Each city point is joined to the river basin it lies in (spatial join) and the result is stored in `dim_city`. A deliberate contrast to the daily weather time series.
 - **Why it matters in practice:** the same evaporative hours weigh more where water is scarce. Operators assess water risk at site selection. Equinix committed in 2023 to avoid evaporative cooling in areas with high water stress; Google chose air cooling for its Mesa (Arizona) site because the local water source was at high risk of depletion.
 - **Limit:** a screening indicator at river-basin scale, not a local water-utility assessment.
