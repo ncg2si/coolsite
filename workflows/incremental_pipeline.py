@@ -1,8 +1,12 @@
+import inspect
 import sys
 from datetime import date
 from pathlib import Path
 
-src_path = Path(__file__).resolve().parents[1] / "src"
+# Path of this file. Works locally and on Databricks, where spark_python_task
+# runs the file through exec() and __file__ is not defined.
+this_file = Path(inspect.getfile(inspect.currentframe())).resolve()
+src_path = this_file.parents[1] / "src"
 sys.path.insert(0, str(src_path))
 from aggregate import build_gold
 from incremental import fetch_window, get_watermarks, split_by_year
