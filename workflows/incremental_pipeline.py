@@ -16,7 +16,7 @@ from storage import read_table, table_exists
 from transform import transform_city_year
 from utils.log import get_logger
 
-log = get_logger(Path(__file__).stem)
+log = get_logger(Path(this_file).stem)
 
 
 MAX_INGEST_ERRORS_IN_A_ROW = 5  # API down or blocking → stop instead of hammering it
