@@ -2,6 +2,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+src_path = Path(__file__).resolve().parents[1] / "src"
+sys.path.insert(0, str(src_path))
 from aggregate import build_gold
 from incremental import fetch_window, get_watermarks, split_by_year
 from ingest import QuotaExhausted, api_cost, ingest_window, load_cities
@@ -12,11 +14,8 @@ from utils.log import get_logger
 
 log = get_logger(Path(__file__).stem)
 
+
 MAX_INGEST_ERRORS_IN_A_ROW = 5  # API down or blocking → stop instead of hammering it
-
-
-# def silver_exists(city, year):
-#     return (SILVER / f"city={city}" / f"year={year}").exists()
 
 
 def silver_city_years(spark) -> set[tuple[str, int]]:
