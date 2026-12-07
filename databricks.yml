@@ -1,0 +1,45 @@
+bundle:
+  name: coolsite
+
+resources:
+  jobs:
+    incremental:
+      name: coolsite-incremental
+
+      tasks:
+        - task_key: incremental_load
+          spark_python_task:
+            python_file: "workflows/incremental_pipeline.py"
+          new_cluster:
+            spark_version: 18.x-scala2.13
+            node_type_id: Standard_DC4as_v5
+            runtime_engine: PHOTON
+            kind: CLASSIC_PREVIEW
+            is_single_node: true
+            data_security_mode: DATA_SECURITY_MODE_AUTO
+      
+      schedule:
+        quartz_cron_expression: "0 0 9 1 * ?"
+        timezone_id: Europe/Berlin
+        pause_status: PAUSED
+
+      email_notifications: 
+        on_failure:
+          - ngo.camlai@yahoo.com
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://adb-7405619082079658.18.azuredatabricks.net
+  prod:
+    mode: production
+    workspace:
+      host: https://adb-7405619082079658.18.azuredatabricks.net
+      root_path: /Workspace/Users/ngo.camlai@yahoo.com/.bundle/${bundle.name}/${bundle.target}
+    resources:
+      jobs:
+        incremental:
+          schedule:
+            pause_status: PAUSED
