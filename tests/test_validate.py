@@ -19,7 +19,7 @@ def test_start_after_end_is_rejected():
 
 
 def test_valid_range_returns_dates():
-    start_d, end_d = parse_date_range("2025-01-01", "2025-12-31")
+    _start_d, end_d = parse_date_range("2025-01-01", "2025-12-31")
     assert end_d.month == 12
 
 
@@ -85,7 +85,7 @@ def test_extra_field_only_warns(tmp_path, monkeypatch):
     hourly["extra_field"] = [5.0] * 24  # break it: one extra field
 
     with pytest.warns(UserWarning, match="DQ-01 warning"):
-        valid, quarantine, _ = run_validate(tmp_path, monkeypatch, hourly)
+        valid, _quarantine, _ = run_validate(tmp_path, monkeypatch, hourly)
 
     assert valid.count() == 24  # the run continued with all good hours
 
@@ -108,11 +108,11 @@ def test_three_missing_hours_exceed_the_budget(tmp_path, monkeypatch):
         column: values[3:] for column, values in good_hourly().items()
     }  # drop 00, 01, 02
 
-    with pytest.warns(UserWarning):  # DQ-03 warns about the missing hours …
-        with pytest.raises(
-            ValueError, match="exceeded budget"
-        ):  # … and the budget stops the run
-            run_validate(tmp_path, monkeypatch, hourly)
+    with (
+        pytest.warns(UserWarning),
+        pytest.raises(ValueError, match="exceeded budget"),
+    ):  # DQ-03 warns about the missing hours and the budget stops the run
+        run_validate(tmp_path, monkeypatch, hourly)
 
 
 def test_humidity_150_goes_to_quarantine_with_dq07(tmp_path, monkeypatch):
@@ -132,7 +132,7 @@ def test_dew_point_equal_to_temperature_is_valid(tmp_path, monkeypatch):
     hourly["dew_point_2m"][5] = 18.0  # = temperature (RH 100 %)
     path = write_bronze(tmp_path, hourly)
     monkeypatch.setattr(validate, "latest_bronze_path", lambda city, start, end: path)
-    valid, quarantine, _ = validate.validate("testcity", DAY, DAY)
+    _valid, quarantine, _ = validate.validate("testcity", DAY, DAY)
     assert quarantine.count() == 0
 
 
@@ -144,7 +144,7 @@ def test_dew_point_0_1_above_temperature_is_valid(tmp_path, monkeypatch):
     )
     path = write_bronze(tmp_path, hourly)
     monkeypatch.setattr(validate, "latest_bronze_path", lambda city, start, end: path)
-    valid, quarantine, _ = validate.validate("testcity", DAY, DAY)
+    _valid, quarantine, _ = validate.validate("testcity", DAY, DAY)
     assert quarantine.count() == 0
 
 

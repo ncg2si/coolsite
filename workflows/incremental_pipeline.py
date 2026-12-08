@@ -16,7 +16,7 @@ from storage import read_table, table_exists
 from transform import transform_city_year
 from utils.log import get_logger
 
-log = get_logger(Path(this_file).stem)
+log = get_logger(this_file.stem)
 
 
 MAX_INGEST_ERRORS_IN_A_ROW = 5  # API down or blocking → stop instead of hammering it
@@ -80,7 +80,7 @@ def run_incremental(cities, today: date, daily_budget: float = 5000) -> list[str
             if status == "loaded" or (row.city, c_start.year) not in in_silver:
                 try:
                     transform_city_year(row.city, s, e)
-                except Exception:
+                except Exception:  # noqa: BLE001 – one failing window must not stop the other cities; transform_city_year already logs the traceback
                     failures.append(f"{row.city} {s}..{e} (transform)")
 
     log.info(f"incremental run finished: {calls_used:.0f} API calls used")

@@ -1,3 +1,4 @@
+import itertools
 from datetime import date, datetime
 
 import pytest
@@ -72,7 +73,7 @@ def test_chunks_never_cross_a_year():
     assert len(chunks) == 66  # 1961 … 2026
     for s, e in chunks:
         assert s.year == e.year
-    for (_, prev_end), (next_start, _) in zip(chunks, chunks[1:]):
+    for (_, prev_end), (next_start, _) in itertools.pairwise(chunks):
         assert (next_start - prev_end).days == 1
 
 

@@ -69,7 +69,7 @@ def run_pipeline(cities, years, daily_budget=DAILY_BUDGET, ingest_only=False):
             elif status == "loaded" or not silver_exists(row.city, year):
                 try:
                     transform_city_year(row.city, f"{year}-01-01", f"{year}-12-31")
-                except Exception:
+                except Exception:  # noqa: BLE001 one failing city-yera must not stop the others.
                     # details are already in the log from transform_city_year
                     failures.append(f"{row.city} {year} (transform)")
 
