@@ -1,5 +1,6 @@
 SELECT f.city,
             c.name                 AS city_name,
+            c.my_group AS city_group,
         c.lat, c.lon,
         c.bws_annual_cat,
         c.bws_annual_label,
@@ -17,4 +18,4 @@ SELECT f.city,
         JOIN gold.dim_year AS y ON f.year = y.year
         JOIN gold.fact_city_year AS cy ON f.city = cy.city AND f.year = cy.year    
         WHERE NOT cy.incomplete AND f.year BETWEEN 2016 AND 2025
-        GROUP BY c.name, f.city, c.lat,c.lon, c.bws_annual_cat, c.bws_annual_label, f.scenario, s.label ,c.climate_description
+        GROUP BY c.name, f.city, c.lat,c.lon, c.bws_annual_cat, c.bws_annual_label, f.scenario, s.label ,c.climate_description, c.my_group

@@ -1,5 +1,6 @@
 SELECT f.city,
                 c.name AS city_name,
+                c.my_group AS city_group,
                 c.country,
                 c.lat,c.lon,
                 c.climate_class,
