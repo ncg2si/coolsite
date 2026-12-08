@@ -1,9 +1,24 @@
 import itertools
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pytest
+from pyspark.sql import Row
 
-from incremental import fetch_window, split_by_year
+import storage
+from incremental import fetch_window, get_watermarks, split_by_year
+from spark_utils import get_spark
+
+
+@pytest.fixture(scope="module")
+def spark():
+    return get_spark()
+
+
+@pytest.fixture(autouse=True)
+def local_data(tmp_path, monkeypatch):
+    """Point storage at a temporary folder, so tests never touch data/."""
+    monkeypatch.setattr(storage, "DATA", tmp_path)
+    return tmp_path
 
 
 def test_fetch_window_first_incremental_run():
@@ -23,6 +38,59 @@ def test_fetch_window_crosses_year_boundary():
     start, end = fetch_window(datetime(2026, 12, 26, 23, 0), date(2027, 1, 3))
     assert start == date(2026, 12, 19)
     assert end == date(2026, 12, 27)
+
+
+# ---------- watermarks ----------
+BERLIN_LAST = datetime(2026, 11, 14, 23, 0)
+OSLO_LAST = datetime(1990, 6, 1, 2, 0)
+BERLIN_NEW = datetime(2026, 11, 15, 23, 0)
+
+
+def rows(spark):
+    """Create dataframe for the watermark test"""
+    return spark.createDataFrame(
+        [
+            Row(city="berlin", time=datetime(2024, 1, 1, 15, 0, tzinfo=UTC)),
+            Row(city="berlin", time=datetime(2026, 11, 14, 23, 0, tzinfo=UTC)),
+            Row(city="oslo", time=datetime(1990, 6, 1, 1, 0, tzinfo=UTC)),
+            Row(city="oslo", time=datetime(1990, 6, 1, 2, 0, tzinfo=UTC)),
+        ]
+    )
+
+
+def test_no_silver_no_watermarks(spark, local_data):
+    """First run after a new installation: no silver yet, every city starts with a backfill in 1961"""
+
+    assert get_watermarks(spark) == {}
+
+
+def test_watermark_is_latest_datetime_per_city(spark, local_data):
+    """Each city has many hours in silver: its watermark is its own latest hour, not another city's."""
+    storage.write_table(rows(spark), "silver", "weather_hourly")
+    wm = get_watermarks(spark)
+    assert wm["berlin"] == BERLIN_LAST
+    assert wm["oslo"] == OSLO_LAST
+
+
+def test_failed_run_keeps_watermarks_next_run_moves_it(spark, local_data):
+    """A run that fails before writing to silver leaves the watermark unchanged,
+    so the next run starts from the same point; once a run writes a newer hour, the watermark moves."""
+    # Given: silver up to 14 Nov 23:00
+    storage.write_table(rows(spark), "silver", "weather_hourly")
+    before = get_watermarks(spark)
+
+    # When: a run fails (nothing written) → Then: watermark unchanged
+    after_failed = get_watermarks(spark)
+    assert after_failed == before
+
+    # When: the next run appends a newer hour → Then: watermark moves
+    new_row = spark.createDataFrame(
+        [Row(city="berlin", time=datetime(2026, 11, 15, 23, 0, tzinfo=UTC))]
+    )
+    storage.write_table(new_row, "silver", "weather_hourly", mode="append")
+    after = get_watermarks(spark)
+    after_expected = {"berlin": BERLIN_NEW, "oslo": OSLO_LAST}
+    assert after == after_expected
 
 
 @pytest.mark.parametrize(
