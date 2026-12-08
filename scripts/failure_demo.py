@@ -3,16 +3,16 @@ run command: COOLSITE_DATA="demo_data" uv run -m scripts.failure_demo
 """
 
 import shutil
+from datetime import date, datetime, timedelta
 from pathlib import Path
-import pandas as pd
-from datetime import date, datetime, timedelta, timezone
-import json
 
-from paths import DATA, BRONZE, SILVER
-from transform import transform_city_year
-from incremental import get_watermarks, DELAY_DAYS
-from spark_utils import get_spark
+import pandas as pd
+
 import ingest
+from incremental import DELAY_DAYS, get_watermarks
+from paths import BRONZE, DATA, SILVER
+from spark_utils import get_spark
+from transform import transform_city_year
 from workflows.incremental_pipeline import run_incremental
 
 REAL_BRONZE = Path(__file__).resolve().parents[1] / "data" / "bronze"
@@ -25,7 +25,7 @@ if DATA.name != "demo_data":
 # fresh demo folder and copy one real bronze file 
 
 shutil.rmtree(DATA,ignore_errors=True)
-source = sorted((REAL_BRONZE / f"city={CITY}").glob("2025-01-01_2025-12-31__fetched_*.json"))[-1]
+source = max((REAL_BRONZE / f"city={CITY}").glob("2025-01-01_2025-12-31__fetched_*.json"))
 (BRONZE / f"city={CITY}").mkdir(parents=True)
 shutil.copy(source, BRONZE / f"city={CITY}" / source.name)
 print(f"copied {source.name}")

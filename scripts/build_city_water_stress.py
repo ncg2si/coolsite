@@ -2,13 +2,11 @@
 # join with aqueduct data: GDB monthly, yearly and the CSV file (contails pfaf_id)
 # write a csv file into CITIES_WATER_STRESS
 
-import pandas as pd
-from pandas import DataFrame
 import geopandas as gpd
+import pandas as pd
 from geopandas import GeoDataFrame
-from paths import CITIES_ALL_FILE, CITIES_WATER_STRESS, GDB, BWS
 
-
+from paths import BWS, CITIES_ALL_FILE, CITIES_WATER_STRESS, GDB
 
 
 def city_points() -> GeoDataFrame:
