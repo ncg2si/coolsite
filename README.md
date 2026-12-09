@@ -81,7 +81,12 @@ uv run pytest
 uv run python workflows/incremental_pipeline.py          # bring all cities up to today − 7 days
 ```
 
-`COOLSITE_DATA` sets the local data folder; `COOLSITE_CATALOG` sets the Unity Catalog name on Databricks.
+Two optional environment variables, both read in `src/paths.py` – without them the defaults apply:
+
+| Variable | Default | Change it when |
+|---|---|---|
+| `COOLSITE_DATA` | `data/` in the repo | you want to test on a copy of the data, so the real silver is never touched, e.g. `export COOLSITE_DATA=/tmp/coolsite_test` |
+| `COOLSITE_CATALOG` | the Unity Catalog of my workspace | you run it in your own Databricks workspace (set it as an environment variable on the job cluster) |
 
 ## Run it on Databricks
 
@@ -94,6 +99,8 @@ databricks bundle run incremental -t dev   # run it once now
 ```
 
 `-t prod` deploys the production job. Its schedule is paused in `databricks.yml`; set `pause_status: UNPAUSED` to run it every month.
+
+First run: the backfill needs about 3 runs, one per day (API limit). Monitoring, checks and what to do when a run fails: [docs/runbook.md](docs/runbook.md).
 
 ## Known limitations
 
@@ -116,6 +123,7 @@ databricks bundle run incremental -t dev   # run it once now
 - [Data model](docs/data_model.md) – grain, keys and columns of every table
 - [ADR-002: Incremental loading](docs/adr/ADR-002-incremental-loading.md)
 - [Architecture](docs/architecture.md) – where each layer lives, locally and on Databricks
+- [Runbook](docs/runbook.md) – first run, checks after a run, what to do when a run fails
 - [Project idea](docs/capstone_idea.md) – problem, user, cooling modes and designs
 
 ## Data sources
