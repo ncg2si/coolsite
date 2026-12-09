@@ -4,11 +4,11 @@ Purpose, grain and keys of every table. Data flow: [architecture.md](architectur
 
 ## 1. Tables
 
-| Table | Layer | Grain (one row =) | Key | Source / stored as |
+| Table | Layer | Grain (one row =) | Key | Built from |
 |---|---|---|---|---|
-| bronze | raw | one API response for one city × load window | city + start + end + fetched_at | JSON, `data/bronze/city=<city>/<start>_<end>__fetched_<UTC>.json`, never changed |
-| silver | clean | one hour of one city | city + time | Parquet, partitioned by `city`, `year` |
-| quarantine | rejected | one rejected hour | city + time (not unique) | Parquet, append-only |
+| bronze | raw | one API response for one city × load window | city + start + end + fetched_at | Open-Meteo API, saved unchanged as JSON |
+| silver (`weather_hourly`) | clean | one hour of one city | city + time | bronze, after the data contract |
+| quarantine | rejected | one rejected hour from one run | city + time (not unique: append-only) | bronze rows that broke a rule |
 | `fact_cooling_hours` | gold | one city, year, scenario, mode | city + year + scenario + mode | silver → `classify` per scenario |
 | `fact_city_year` | gold | one city, year | city + year | silver, hours counted directly |
 | `dim_city` | gold | one city | city | `cities_all.csv` + `cities_water_stress.csv` |
@@ -16,7 +16,20 @@ Purpose, grain and keys of every table. Data flow: [architecture.md](architectur
 | `dim_scenario` | gold | one cooling scenario | scenario | `data/seed/dim_scenario.csv` |
 | `dim_mode` | gold | one cooling mode | mode | `data/seed/dim_mode.csv` |
 
-Gold is stored as Parquet, one folder per table in `data/gold/`, and fully recomputed from silver on every run.
+Gold is fully recomputed from silver on every run.
+
+### Where each table lives: laptop vs Databricks
+The same code writes both; only `src/storage.py` and `src/paths.py` decide where (`ON_DATABRICKS`).
+
+| Table | On my laptop | On Databricks (Unity Catalog `<catalog>`) |
+|---|---|---|
+| bronze | JSON files in `data/bronze/city=<city>/<start>_<end>__fetched_<UTC>.json` | the same files in the Volume `/Volumes/<catalog>/bronze/raw_files/` |
+| silver | Parquet folder `data/silver/weather_hourly/`, partitioned by `city`, `year`; upsert = anti-join + union via a staging folder | Delta table `<catalog>.silver.weather_hourly`, no partitions; upsert = `MERGE` on `(city, time)`; Delta `CHECK` constraints |
+| quarantine | Parquet folder `data/silver/quarantine/`, partitioned by `city`, `year`, append | Delta table `<catalog>.silver.quarantine`, no partitions, append |
+| gold (6 tables) | Parquet folders `data/gold/<table>/`, overwritten every run | Delta tables `<catalog>.gold.<table>`, overwritten every run |
+| seeds | CSV files in `data/seed/` | the same CSVs in the Volume `/Volumes/<catalog>/seed/files/` |
+
+No partitions on Databricks on purpose: about 13 million rows is far below the size where partitioning pays off; it would only create many small files.
 
 ## 2. ER diagram (gold)
 
@@ -81,7 +94,7 @@ erDiagram
 ### silver
 | Column | Type | Meaning |
 |---|---|---|
-| city, year | string, int | city slug; calendar year (UTC) – partition columns |
+| city, year | string, int | city slug; calendar year (UTC) – partition columns locally (plain columns on Databricks) |
 | time | timestamp | start of the hour, UTC |
 | temperature_c, humidity_pct, dew_point_c | double, int, double | 2 m air temperature (°C), relative humidity (%), dew point (°C) |
 | wet_bulb_c | double | wet-bulb temperature (°C), Stull (2011) |
@@ -157,6 +170,6 @@ Columns: `mode` (key: free / evaporative / hybrid / chiller – must match `clas
 
 ## 5. Open items
 - [ ] Zero-hour modes: one row per mode even with 0 hours (needed for charts)
-- [ ] Star-schema data tests: unique keys, referential integrity, balance
+- [x] Star-schema data tests: unique keys, referential integrity, balance – 18 SQL checks in `tests/manual/star_schema_checks.sql`
 - [ ] `iso3` in `dim_city` (only needed for country-level data such as Ember)
 - [ ] Extensions: scenarios `no_water` (free + chiller only) and `liquid_w40`; threshold slider via a temperature histogram (A only)
