@@ -28,13 +28,13 @@ CoolSite covers **air-side cooling** only – direct and indirect outside air, w
 
 ```mermaid
 flowchart LR
-    API["Open-Meteo API<br/>ERA5-Land"] --> BR["Bronze<br/>raw JSON, immutable"]
+    API["Open-Meteo API<br/>(ERA5-Land)"] --> BR["Bronze<br/>raw JSON"]
     BR --> VAL{"Data contract<br/>DQ-01…09"}
-    VAL -- valid --> SV["Silver<br/>one row per city × hour<br/>Delta MERGE"]
-    VAL -- invalid --> Q["Quarantine<br/>with rule IDs"]
-    SV --> GD["Gold – star schema<br/>2 facts + 4 dimensions"]
-    REF["Reference data<br/>Aqueduct water stress, seeds"] --> GD
-    GD --> DB["AI/BI dashboard"]
+    VAL -->|valid| SV["Silver<br/>city × hour<br/>Delta MERGE"]
+    VAL -->|invalid| Q["Quarantine<br/>with rule IDs"]
+    SV --> GD["Gold<br/>star schema<br/>2 facts, 4 dims"]
+    REF["Reference data<br/>water stress, seeds"] --> GD
+    GD --> DB["AI/BI<br/>dashboard"]
 ```
 
 Runs on **Azure Databricks** (Unity Catalog, Delta Lake, Volumes) and locally with PySpark – with the same code. Only three small modules know where they run: the paths, the storage layer and the Spark session.

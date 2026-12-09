@@ -149,7 +149,7 @@ flowchart TB
 |---|---|
 | **Source** | Open-Meteo Historical Weather API, model pinned to ERA5-Land: temperature, relative humidity, dew point, hourly. Backfill 1961–2025; then a monthly **incremental** load from *watermark − 7 days* to *today − 7 days* (the newest days arrive late and can be revised). Retry with backoff on 429/5xx; a daily-quota error stops the run cleanly. |
 | **Bronze** | Raw API response, one immutable JSON file per city × load window (`…__fetched_<UTC timestamp>.json`) → any layer can be rebuilt. |
-| **Validation** | Versioned data contract (v0.7.0), 9 rules: structural gate → dataset checks (time range, duplicates, gaps) → row rules (nulls, value ranges, dew point ≤ temperature). Rejected hours go to **quarantine** with rule IDs, never deleted silently. Configurable error budget (default ≤ 2 unusable hours per file); a city-year is flagged incomplete below 99.9 % valid hours. The same rules are Delta `CHECK` constraints on the silver table. |
+| **Validation** | Versioned data contract (v0.7.1), 9 rules: structural gate → dataset checks (time range, duplicates, gaps) → row rules (nulls, value ranges, dew point ≤ temperature). Rejected hours go to **quarantine** with rule IDs, never deleted silently. Configurable error budget (default ≤ 2 unusable hours per file); a city-year is flagged incomplete below 99.9 % valid hours. The same rules are Delta `CHECK` constraints on the silver table. |
 | **Silver** | One row per city × hour (UTC) plus wet-bulb (Stull 2011) and lineage (run_id, processed_at). Incremental runs **upsert** on (city, time): a Delta `MERGE` on Databricks, a rewrite of the affected city/year partition locally; the watermark only moves after a successful write ([ADR-002](adr/ADR-002-incremental-loading.md)). |
 | **Gold** | Star schema, recomputed from silver: `classify` runs once per scenario row. `fact_cooling_hours` (city × year × scenario × mode), `fact_city_year` (city × year: total and expected hours), `dim_city` (incl. water stress), `dim_year`, `dim_scenario`, `dim_mode`. |
 | **Dashboard** | Databricks AI/BI on a serverless SQL warehouse; ratios such as mode share and coverage are computed in the dashboard datasets, never stored. |
@@ -198,7 +198,7 @@ Share of hours per cooling mode, direct design:
 - Core: hourly cooling-mode classification (free / evaporative / hybrid / chiller) with degree-hours
 - 6 scenarios: direct and indirect design, each with and without hybrid mode, plus a dry (no-water) variant of each; ASHRAE recommended values as starting thresholds
 - Gold as a star schema; ratios computed in the dashboard
-- Data contract v0.7.0 with quarantine and a configurable error budget; Delta CHECK constraints on silver; incremental loading with watermark, lookback and upsert, run monthly
+- Data contract v0.7.1 with quarantine and a configurable error budget; Delta CHECK constraints on silver; incremental loading with watermark, lookback and upsert, run monthly
 - City list: 23 European cities (project) + 83 global cities (outlook); rule in [cities.md](cities.md)
 - Water stress (WRI Aqueduct 4.0) as a second, static data source in `dim_city`
 - Local PySpark first → Azure Databricks; dashboard in Databricks AI/BI

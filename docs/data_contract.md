@@ -1,10 +1,19 @@
-# Data contract: Open-Meteo Historical Weather → CoolSite bronze
+# Data contract: Open-Meteo Historical Weather → CoolSite silver
+
+**Scope.** The contract covers the path from the API to the silver table `weather_hourly`, in two parts:
+
+| Part | Sections | Question it answers | Where it is enforced |
+|---|---|---|---|
+| **Input: what we expect from the source** | 1 Schema, 2 Quality rules, 3 Severity policy, 4 Freshness | Is this bronze file good enough to load? | `src/validate.py`, between bronze and silver |
+| **Output: what silver guarantees to its users** (gold, dashboard) | 3b Silver table guarantees | What can a reader of silver rely on? | Delta `CHECK` constraints on the table |
+
+Bronze itself has no rules: it stores the raw API response unchanged, so every file can be validated again later.
 
 | | |
 |---|---|
-| Version | 0.7.0 (2026-11-26) |
+| Version | 0.7.1 (2026-12-09) |
 | Producer | Open-Meteo Historical Weather API, model pinned to **ERA5-Land** (`models=era5_land`, 0.1° grid) |
-| Consumer | CoolSite pipeline (transform → silver) |
+| Consumer | CoolSite pipeline (validate → silver); readers of silver: gold build, dashboard |
 | Owner | Cam Lai Ngo |
 | Profiled with | notebooks/01_explore_api.ipynb: Frankfurt, 2026-06-01 → 2026-09-01 |
 
@@ -39,7 +48,7 @@
 | DQ-08 | temperature -50 to 55 °C | row | quarantine the row |
 | DQ-09 | dew point ≤ temperature + 0.1 °C tolerance (`DEW_POINT_TOLERANCE_C`); the difference is rounded to 0.1 °C before comparing | row | quarantine the row |
 
-- DQ-08 provisional; refine after profiling extremes (Helsinki January, Athens July)
+- DQ-08 bounds confirmed by profiling silver (13.3 million hours, 23 cities, 1961–2026): coldest −36.8 °C (Luleå), hottest 43.5 °C (Athens). The bounds leave a margin of about 13 °C below and 11 °C above for extremes not seen yet. Check again before switching on the 83 further markets, which include hotter climates.
 - DQ-09 Equality occurs only at 100 % humidity (saturation). The API rounds every value to 0.1 °C, so two rounded values can differ by up to 0.1 °C even when the true values are equal → tolerance 0.1 °C. First case: Stockholm 2024-02-22 04:00, temperature 1.5 °C, dew point 1.6 °C, RH 100 % (185 hours of that year have dew point exactly = temperature). The rule still catches real errors (dew point clearly above temperature). Implementation: `ROUND(dew_point_c - temperature_c, 1) <= 0.1` — without rounding, floating-point arithmetic makes e.g. 0.7 + 0.1 = 0.7999999999999999, so a dew point of exactly 0.8 was wrongly quarantined (seen in Reykjavik 1988-08-16 06:00 and Stockholm 1999-01-04 05:00, both at RH 100 %).
 - The row count is not a rule of its own: if DQ-03, DQ-04 and DQ-05 pass, rows = days × 24 follows. It is logged as `rows_in`.
 - Each problem has exactly one owning rule: edges of the range → DQ-03, duplicates → DQ-04, gaps inside the range → DQ-05.
@@ -47,10 +56,10 @@
 
 ## 3. Severity policy
 - **Unusable hours** = missing hours (DQ-03 at the edges / DQ-05 inside) + quarantined rows (DQ-06, DQ-07, DQ-08, DQ-09) + hours with conflicting duplicates (DQ-04)
-- **Per run (each bronze file):** up to **2 unusable hours** → warning, the run continues; **more than 2** → error, the run fails
+- **Per run (each bronze file):** up to **2 unusable hours** → warning, the run continues; **more than 2** → error, the run fails – configurable: `MAX_UNUSABLE_HOURS_PER_FILE` in `src/contract.py`
   (an absolute tolerance, because incremental files are small: one bad hour in a 7-day file is already 0.6 %)
 - **Per city-year (gold):** a city-year is only used in comparisons if **≥ 99.9 %** of its expected hours are valid
-  (at most **0.1 %** unusable ≈ 8–9 hours per year); otherwise it is marked `incomplete`
+  (at most **0.1 %** unusable ≈ 8–9 hours per year); otherwise it is marked `incomplete` – configurable: `MIN_COVERAGE_CITY_YEAR` in `src/contract.py`
 - **Metrics in gold are shares of valid hours** (e.g. free-cooling hours ÷ valid hours), and each city-year shows its coverage
 - **Structural problems (DQ-01 missing field, DQ-02) are always errors**, independent of the tolerance
 - Quarantined rows are kept with the IDs of the rules they broke — never deleted silently
@@ -87,3 +96,4 @@ Rules enforced **on the table** `silver.weather_hourly`: every write (backfill, 
 - 0.6 (2026-11-14): DQ-09 tolerance 0 → 0.1 °C (API rounding to 0.1 °C); found in the first real quarantine (Stockholm 2024-02-22 04:00: dew point 1.6 °C vs temperature 1.5 °C at RH 100 %); tolerance in src/contract.py as DEW_POINT_TOLERANCE_C
 - 0.6.1 (2026-11-14): DQ-09 implementation fix, rule meaning unchanged: compare the difference rounded to 0.1 °C (floating-point error quarantined values exactly at temperature + 0.1 °C: Reykjavik 1988, Stockholm 1999). Only the two affected city-years were reprocessed; all other silver rows are unaffected by this fix
 - 0.7.0 (2026-11-26): silver table guarantees as Delta CHECK constraints (section 3b): DQ-06...09 enforced on the table, pluse key not-null and wet-bulb plausibility (±1 °C, Stull 2011 published error). Source rules (section 2) unchanged
+- 0.7.1 (2026-12-09): DQ-08 no longer provisional – bounds −50 to 55 °C confirmed by profiling silver (min −36.8 °C Luleå, max 43.5 °C Athens); scope of the contract clarified (source → silver, input and output). No rule changed
