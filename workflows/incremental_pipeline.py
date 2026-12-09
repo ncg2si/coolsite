@@ -61,7 +61,7 @@ def run_incremental(cities, today: date, daily_budget: float = 5000) -> list[str
                 status = ingest_window(row.city, row.lat, row.lon, s, e)
                 errors_in_a_row = 0
             except QuotaExhausted as err:
-                log.error(f"API quote exhausted ({err}) -> stop, run again tomorrow")
+                log.error(f"API quota exhausted ({err}) -> stop, run again tomorrow")
                 build_gold()
                 return failures
             except Exception:
