@@ -2,7 +2,7 @@
 
 > Free cooling, water or chillers? A climate pipeline for European data-centre siting.
 
-Business requirements · Last updated: 2026-11-23
+Business requirements · Last updated: 2026-12-04
 City selection: [cities.md](cities.md) · Architecture: [architecture.md](architecture.md) · Data model: [data_model.md](data_model.md) · Data quality: [data_contract.md](data_contract.md)
 
 > **Key question:** Does a city's climate let a data centre save electricity, save water — or both?
@@ -19,7 +19,7 @@ Companies planning new data centres look beyond the FLAP-D markets, because thos
 
 After the servers, **cooling is the largest energy use** of a data centre — about 7 % in efficient hyperscale sites up to over 30 % in less efficient enterprise sites (IEA 2025). The outside climate decides **how** a site can be cooled.
 
-Regulation puts numbers on this: Germany's Energy Efficiency Act (EnEfG) caps PUE (new data centres ≤ 1.2); the EU will grade PUE (electricity) and WUE (water) on an A–G label — **without adjusting for climate**. A site-selection team therefore needs a climate answer.
+Regulation puts numbers on this: Germany's Energy Efficiency Act (EnEfG) caps PUE (new data centres ≤ 1.2); the EU will grade PUE (electricity) and WUE (water) on an A–G label — **without adjusting for climate**. On water, the pressure comes from company pledges (AWS, Google, Meta and Microsoft aim to be water positive by 2030) and from drought, not from law. A site-selection team therefore needs a climate answer.
 
 **Questions CoolSite answers**
 - Does this city's climate let a data centre save electricity, save water — or both?
@@ -31,11 +31,11 @@ Saving water matters most where water is scarce. CoolSite therefore adds each ci
 
 **Output**
 - Gold layer as a **star schema**: hours, water degree-hours and chiller degree-hours per city × year × scenario × mode, plus data coverage per city × year; dimensions for city (incl. water stress), year, scenario and mode → [data_model.md](data_model.md).
-- Power BI dashboard comparing FLAP-D and challenger cities, filterable by regulatory zone (EU / EEA / non-EU) and cooling scenario.
+- Databricks AI/BI dashboard, filterable by cooling scenario: where a site can cool for free, whether the remaining hours cost water or electricity (with water stress), which design fits which site compared with Frankfurt, and the trend since the 1960s. A data-quality page shows coverage and quarantined rows.
 
 ## 2. Why siting is changing
 
-Storyline: **power → AI flexibility → regulation → cooling**. CoolSite measures the last step; the first three explain why it matters now.
+Storyline: **power → AI flexibility → regulation and water pledges → cooling**. CoolSite measures the last step; the first three explain why it matters now.
 
 **Grid power is the bottleneck in FLAP-D**
 - FLAP-D holds about **three quarters of Europe's installed compute** and still attracts most new construction.
@@ -109,7 +109,7 @@ Evaporative cooling can only bring air down **towards the wet-bulb temperature**
 - Evaporative cooling is judged by the supply air it can deliver: **T − ε_evap · (T − wet-bulb)** must reach A (ε_evap = 0.8, ASHRAE Handbook ch. 41). Indirect-design parameters: heat-exchanger effectiveness 0.7, return air 37 °C (sources in [data_model.md](data_model.md)).
 - **Every threshold lives in a scenario table** (`data/seed/dim_scenario.csv`), nothing is hard-coded → a new assumption is a new row, and gold is recomputed from silver without re-downloading.
 
-Each design runs **with and without a hybrid mode** (evaporative pre-cooling + chiller trim) → **4 scenarios**. Per hour CoolSite also records **degree-hours** (K·h): how far the outside air is above the threshold, split into the part done with water and the part done by the chiller – a proxy for water and electricity demand, not litres or kWh.
+Each design runs **with and without a hybrid mode** (evaporative pre-cooling + chiller trim), plus a **dry variant without any water** (free cooling or chiller only) → **6 scenarios**. Per hour CoolSite also records **degree-hours** (K·h): how far the outside air is above the threshold, split into the part done with water and the part done by the chiller – a proxy for water and electricity demand, not litres or kWh.
 
 A site-selection team can therefore compare scenarios side by side – for example, what disabling the hybrid mode costs in chiller degree-hours – and every number is traceable to the assumptions behind it.
 
@@ -117,7 +117,7 @@ A site-selection team can therefore compare scenarios side by side – for examp
 
 - **What:** baseline water stress per river basin from WRI Aqueduct 4.0, annual and monthly, on a 0–5 scale.
 - **Definition:** The ratio of total water demand to available renewable surface and groundwater supplies. Water demand includes domestic, industrial, irrigation and livestock uses. Available renewable water supplies include the impact of upstream consumptive water users and large dams on downstream water availability. Higher values indicate more competition among users. Source: Kuzma et al. (2023), *Aqueduct 4.0: Updated Decision-Relevant Global Water Risk Indicators*, WRI.
-- **How:** static reference data, loaded once. Each city point is joined to the river basin it lies in (spatial join) and the result is stored in `dim_city`. A deliberate contrast to the daily weather time series.
+- **How:** static reference data, loaded once. Each city point is joined to the river basin it lies in (spatial join) and the result is stored in `dim_city`. A deliberate contrast to the hourly weather time series.
 - **Why it matters in practice:** the same evaporative hours weigh more where water is scarce. Operators assess water risk at site selection. Equinix committed in 2023 to avoid evaporative cooling in areas with high water stress; Google chose air cooling for its Mesa (Arizona) site because the local water source was at high risk of depletion.
 - **Limit:** a screening indicator at river-basin scale, not a local water-utility assessment.
 
@@ -125,12 +125,12 @@ A site-selection team can therefore compare scenarios side by side – for examp
 
 ```mermaid
 flowchart TB
-    subgraph TS["Weather – time series (daily)"]
+    subgraph TS["Weather – time series (incremental)"]
         direction LR
-        OM["Open-Meteo API"] --> BR["Bronze<br/>raw JSON"]
-        BR --> VAL{"Validate"}
-        VAL -- pass --> SV["Silver<br/>clean hours"]
-        VAL -- fail --> Q["Quarantine"]
+        OM["Open-Meteo API<br/>ERA5-Land"] --> BR["Bronze<br/>raw JSON, immutable"]
+        BR --> VAL{"Validate<br/>DQ-01…09"}
+        VAL -- valid --> SV["Silver<br/>city × hour, MERGE"]
+        VAL -- invalid --> Q["Quarantine<br/>with rule IDs"]
         SV --> CL["Classify<br/>per scenario"]
     end
 
@@ -142,23 +142,23 @@ flowchart TB
 
     CL --> GD["Gold – star schema<br/>2 facts + 4 dimensions"]
     RF --> GD
-    GD --> PBI["Power BI"]
+    GD --> DB["Databricks AI/BI<br/>dashboard"]
 ```
 
 | Layer | What happens |
 |---|---|
-| **Source** | Open-Meteo Historical Weather API, model pinned to ERA5-Land: temperature, relative humidity, dew point, hourly. Backfill 1961–2025; then a daily **incremental** load from *watermark − 7 days* to *today − 7 days* (the newest days arrive late and can be revised). Retry with backoff on 429/5xx; a daily-quota error stops the run cleanly. |
+| **Source** | Open-Meteo Historical Weather API, model pinned to ERA5-Land: temperature, relative humidity, dew point, hourly. Backfill 1961–2025; then a monthly **incremental** load from *watermark − 7 days* to *today − 7 days* (the newest days arrive late and can be revised). Retry with backoff on 429/5xx; a daily-quota error stops the run cleanly. |
 | **Bronze** | Raw API response, one immutable JSON file per city × load window (`…__fetched_<UTC timestamp>.json`) → any layer can be rebuilt. |
-| **Validation** | Versioned data contract (v0.6.1), 9 rules: structural gate → dataset checks (time range, duplicates, gaps) → row rules (nulls, value ranges, dew point ≤ temperature). Rejected hours go to **quarantine** with rule IDs, never deleted silently. Error budget: ≤ 2 unusable hours per file; a city-year is flagged incomplete below 99.9 % valid hours. |
-| **Silver** | One row per city × hour (UTC) plus wet-bulb (Stull 2011) and lineage (run_id, processed_at). Incremental runs **upsert** on (city, time) through a staging folder; the watermark only moves after a successful write ([ADR-002](adr/ADR-002-incremental-loading.md)). |
+| **Validation** | Versioned data contract (v0.7.1), 9 rules: structural gate → dataset checks (time range, duplicates, gaps) → row rules (nulls, value ranges, dew point ≤ temperature). Rejected hours go to **quarantine** with rule IDs, never deleted silently. Configurable error budget (default ≤ 2 unusable hours per file); a city-year is flagged incomplete below 99.9 % valid hours. The same rules are Delta `CHECK` constraints on the silver table. |
+| **Silver** | One row per city × hour (UTC) plus wet-bulb (Stull 2011) and lineage (run_id, processed_at). Incremental runs **upsert** on (city, time): a Delta `MERGE` on Databricks, a rewrite of the affected city/year partition locally; the watermark only moves after a successful write ([ADR-002](adr/ADR-002-incremental-loading.md)). |
 | **Gold** | Star schema, recomputed from silver: `classify` runs once per scenario row. `fact_cooling_hours` (city × year × scenario × mode), `fact_city_year` (city × year: total and expected hours), `dim_city` (incl. water stress), `dim_year`, `dim_scenario`, `dim_mode`. |
-| **Dashboard** | Power BI Desktop (on an Azure Windows VM); ratios such as mode share and coverage are computed as measures, never stored. |
+| **Dashboard** | Databricks AI/BI on a serverless SQL warehouse; ratios such as mode share and coverage are computed in the dashboard datasets, never stored. |
 
 **Engine and platform**
 - **PySpark + Spark SQL**, built and tested **locally first** (guaranteed, gradable fallback), then migrated to **Azure Databricks** – same engine, no rewrite. Water stress is prepared once with GeoPandas (spatial join) and stored as a seed.
-- **Why Databricks and Azure:** Databricks on Azure is the state of the art for data engineering in the Stuttgart region. Technically, it fits the pipeline's operation rather than its size: **Delta Lake `MERGE`** for safe, idempotent upserts of late and corrected data; **Unity Catalog** for access control and lineage; **scheduled jobs** that do not depend on a laptop; one governed place the dashboard reads from.
+- **Why Databricks and Azure:** Azure Databricks with PySpark is the stack data-engineering job ads in the Stuttgart region ask for most often. Technically, it fits the pipeline's operation rather than its size: **Delta Lake `MERGE`** for safe, idempotent upserts of late and corrected data; **Unity Catalog** for access control and lineage; **scheduled jobs** that do not depend on a laptop (next: a monthly job); one governed place the dashboard reads from.
 - Portability rules: logic separate from I/O, all paths and thresholds in config, secrets only in environment variables, Git from the start.
-- **Tests (pytest):** classification incl. degree-hours, wet-bulb, validation rules, incremental windows, retry, upsert, coverage, mode counts; a failure demo shows recovery after a run with missing recent data.
+- **Tests:** pytest suite (56 test functions: classification incl. degree-hours, wet-bulb, validation rules, incremental windows, retry, upsert, storage, coverage, mode counts); 18 SQL checks on gold (unique keys, completeness, conservation of hours and degree-hours, referential integrity); a failure demo shows recovery after a failed run; an injection script proves the quarantine fires.
 
 ## 10. First results (23 cities, 1961–2026)
 
@@ -185,29 +185,33 @@ Share of hours per cooling mode, direct design:
 ## 11. MVP, status, risks and scope
 
 **MVP** (must work by 15 December)
-- Hourly cooling-mode classification for the **23 European cities**, 1961 to today, in 4 scenarios (direct / indirect × with / without hybrid mode), with degree-hours
-- Validated, incremental pipeline (bronze → silver → gold star schema) running on **Azure Databricks**
-- Water stress per city (WRI Aqueduct 4.0) in `dim_city`
-- **Power BI dashboard** answering: how much free cooling, water vs electricity, and the change since 1961–1990
+- Hourly cooling-mode classification for the **23 European cities**, 1961 to today, in 6 scenarios (direct / indirect × with / without hybrid mode, plus a dry variant of each), with degree-hours ✅
+- Validated, incremental pipeline (bronze → silver → gold star schema) running on **Azure Databricks** ✅ (incremental verified 2 Dec 2026)
+- Water stress per city (WRI Aqueduct 4.0) in `dim_city` ✅
+- **Databricks AI/BI dashboard** answering: how much free cooling, water vs electricity, which design, and the change since the 1960s ✅
 
 **Extensions** (low cost – the pipeline already handles them; only if time allows)
 - **83 global outlook cities:** bronze already loaded; included once their data-quality checks pass (quarantine rate, coverage, coastal grid cells)
-- Liquid-cooling and no-water scenarios · cross-check against station data (Meteostat) · threshold slider in the dashboard
+- Liquid-cooling scenarios · cross-check against station data (Meteostat) · threshold slider in the dashboard · Ember renewable share per country · a Power BI report on the same gold tables (after the capstone)
 
 **Decided**
 - Core: hourly cooling-mode classification (free / evaporative / hybrid / chiller) with degree-hours
-- 4 scenarios: direct and indirect design, each with and without hybrid mode; ASHRAE recommended values as starting thresholds
+- 6 scenarios: direct and indirect design, each with and without hybrid mode, plus a dry (no-water) variant of each; ASHRAE recommended values as starting thresholds
 - Gold as a star schema; ratios computed in the dashboard
-- Data contract v0.6.1 with quarantine and error budget; incremental loading with watermark, lookback and upsert
+- Data contract v0.7.1 with quarantine and a configurable error budget; Delta CHECK constraints on silver; incremental loading with watermark, lookback and upsert, run monthly
 - City list: 23 European cities (project) + 83 global cities (outlook); rule in [cities.md](cities.md)
 - Water stress (WRI Aqueduct 4.0) as a second, static data source in `dim_city`
-- Local PySpark first → Azure Databricks; dashboard in Power BI
+- Local PySpark first → Azure Databricks; dashboard in Databricks AI/BI
+
+**Done since the first plan**
+- Migration to Azure Databricks (Delta tables in Unity Catalog, Volumes) and incremental load verified there
+- Star-schema data tests as 18 SQL checks on gold
+- Dry (no-water) scenarios
+- AI/BI dashboard incl. a data-quality page with quarantined rows
 
 **Next**
-- Star-schema data tests (unique keys, referential integrity, balance) as pytest
+- Monthly Databricks job (Asset Bundle) with an e-mail on failure; CI with GitHub Actions (ruff + pytest)
 - Zero-hour modes: one row per mode even when a mode has 0 hours
-- Migration to Azure Databricks (Delta tables, scheduled job, Unity Catalog)
-- Power BI dashboard
 
 **Risks and assumptions**
 - **ERA5-Land is a model, not a measurement** (0.1° grid): local effects such as urban heat are smoothed → planned Meteostat cross-check.
