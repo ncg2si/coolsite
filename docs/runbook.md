@@ -64,6 +64,20 @@ FROM (SELECT DISTINCT city, time FROM <catalog>.silver.quarantine) q
 LEFT JOIN <catalog>.silver.weather_hourly s ON s.city = q.city AND s.time = q.time;
 ```
 
+## After a change: what to deploy
+The job runs its own copy of the code in the workspace, not the files on your laptop or in GitHub. A commit or a push changes nothing on Databricks.
+
+| What you changed | What to do so the job uses it |
+|---|---|
+| Python code in `src/` or `workflows/` – including rules and thresholds in `src/contract.py` | `databricks bundle deploy -t prod` (or `-t dev` for the dev job) |
+| `databricks.yml` – schedule, cluster, e-mail | `databricks bundle deploy -t prod` |
+| A row rule in `src/contract.py` (`ROW_RULES`) | deploy, **and** run `src/constraints.py` once on Databricks – the `CHECK` constraints on silver are built from the same rules but are only updated by that script. Otherwise validation and table disagree, e.g. a looser rule lets a row through and the constraint then rejects the whole write |
+| A seed CSV (`dim_mode`, `dim_scenario`, cities) | upload it to the Volume `/Volumes/<catalog>/seed/files/` – deploy does not copy seeds |
+| Dashboard SQL in `dashboard/` | paste it into the dataset in the dashboard editor – the dashboard is not part of the bundle |
+| Docs only (`docs/`, README) | nothing |
+
+When a rule or threshold changes, also raise the version of the [data contract](data_contract.md) and add a line to its change log.
+
 ## Reference data (dimension tables)
 All four dimension tables are rebuilt by `build_gold()` at the end of every run. A normal monthly run needs no manual step for them.
 

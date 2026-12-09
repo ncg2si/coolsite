@@ -114,13 +114,13 @@ First run: the backfill needs about 3 runs, one per day (API limit). Monitoring,
 
 - Switch on the 83 further markets whose raw data is already in bronze, once their quality checks pass
 - Add the renewable share of electricity per country (Ember) as a reference table
-- Package the code as a Python wheel and deploy it with the bundle
+- Deploy everything that runs on Databricks through the bundle: the code as a Python wheel, the dashboard (`.lvdash.json`) and the `CHECK` constraints – today the dashboard SQL and the constraints are updated by hand
 - Make the quarantine idempotent: write it with a `MERGE` on `(city, time)` – one row per bad hour with `first_seen` and `last_seen` – instead of appending a new row every time the lookback loads the hour again
 - Add liquid-cooling designs – this needs new classification logic, not only new rows in `dim_scenario`
 
 ## Documentation
 
-- [Data contract](docs/data_contract.md) – schema, quality rules DQ-01…09, severity policy
+- [Data contract](docs/data_contract.md) – what the source must deliver (schema, rules DQ-01…09, severity policy) and what silver guarantees (CHECK constraints)
 - [Data model](docs/data_model.md) – grain, keys and columns of every table
 - [ADR-002: Incremental loading](docs/adr/ADR-002-incremental-loading.md)
 - [Architecture](docs/architecture.md) – where each layer lives, locally and on Databricks
