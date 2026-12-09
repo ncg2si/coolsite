@@ -104,8 +104,8 @@ First run: the backfill needs about 3 runs, one per day (API limit). Monitoring,
 
 ## Known limitations
 
-- **Wet-bulb temperature** uses the Stull (2011) approximation. About 226,000 of 13.1 million hours fall slightly outside the physical bounds (by at most 0.24 °C); none of them changes a cooling mode.
-- **Quarantine is not idempotent:** bad rows are appended, so rerunning the same window stores them again.
+- **Wet-bulb temperature** uses the Stull (2011) approximation, valid for −20 to 50 °C and 5–99 % humidity at sea-level pressure ([details](docs/capstone_idea.md)). About 226,000 of 13.1 million hours fall slightly outside dew point ≤ wet-bulb ≤ air temperature (by at most 0.24 °C), all near saturation or in extreme cold; none of them changes a cooling mode.
+- **Quarantine is not idempotent:** bad rows are appended, so the 7-day lookback or a rerun stores the same bad hour again; count distinct `(city, time)` (see the [runbook](docs/runbook.md#how-to-read-the-quarantine)).
 - **Gold is rebuilt table by table**, not swapped atomically: a failure in the middle of a gold build can leave old and new tables side by side until the next run.
 - **Water stress** is a long-term basin average (Aqueduct), not a drought indicator.
 - **ERA5-Land is a model on a 0.1° grid**, not station data: local effects such as urban heat are smoothed.
@@ -115,6 +115,7 @@ First run: the backfill needs about 3 runs, one per day (API limit). Monitoring,
 - Switch on the 83 further markets whose raw data is already in bronze, once their quality checks pass
 - Add the renewable share of electricity per country (Ember) as a reference table
 - Package the code as a Python wheel and deploy it with the bundle
+- Make the quarantine idempotent: write it with a `MERGE` on `(city, time)` – one row per bad hour with `first_seen` and `last_seen` – instead of appending a new row every time the lookback loads the hour again
 - Add liquid-cooling designs – this needs new classification logic, not only new rows in `dim_scenario`
 
 ## Documentation
