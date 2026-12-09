@@ -23,7 +23,7 @@ ROW_RULES = {
     "DQ-06b": "dew_point_c IS NOT NULL",
     "DQ-06c": "humidity_pct IS NOT NULL",
     "DQ-07": "humidity_pct BETWEEN 0 AND 100",
-    "DQ-08": "temperature_c BETWEEN -50 AND 55",  # provisional, see contract
+    "DQ-08": "temperature_c BETWEEN -50 AND 55",  # confirmed by profiling, see contract 0.7.1
     "DQ-09": f"ROUND(dew_point_c - temperature_c,1)<= {DEW_POINT_TOLERANCE_C}",  # DEW_POINT_TOLERANCE_C °C tolerance
 }
 
