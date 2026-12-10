@@ -3,7 +3,7 @@
 [![CI](https://github.com/ncg2si/coolsite/actions/workflows/ci.yml/badge.svg)](https://github.com/ncg2si/coolsite/actions/workflows/ci.yml)
 
 **An hourly climate data pipeline for data-centre site selection, on Azure Databricks.**
-For 23 European data-centre markets, CoolSite answers: *in how many hours of the year can a data centre cool for free – and do the remaining hours cost water or electricity?*
+For 23 European cities – the five FLAP-D hubs, 17 other data-centre markets and one climate extreme (Luleå) – CoolSite answers: *in how many hours of the year can a data centre cool for free – and do the remaining hours cost water or electricity?*
 
 ![CoolSite dashboard: free-cooling map and water-vs-electricity scatter](docs/figures/dashboard_where.png)
 
@@ -13,7 +13,7 @@ For 23 European data-centre markets, CoolSite answers: *in how many hours of the
 
 ## The question behind it
 
-The established data-centre hubs such as Frankfurt and London are short of grid power – a new connection can take up to ten years – so new capacity, especially for AI training, moves to other cities. There, two goals pull in different directions: saving electricity and saving water. The cheapest cooling is outside air. When the air is too warm or too humid, a site either evaporates water or runs chillers. How many hours fall into each mode depends on the local climate – and that is what CoolSite measures, hour by hour, for six cooling designs.
+The established data-centre hubs such as Frankfurt and London are short of grid power – a new connection can take up to ten years ([Banque de France, Eco Notepad 470](https://www.banque-france.fr/system/files/2026-11/Billet_470_VE.pdf)) – so new capacity, especially for AI training, can move to other cities. There, two goals pull in different directions: saving electricity and saving water. The cheapest cooling is outside air. When the air is too warm or too humid, a site either evaporates water or runs chillers. How many hours fall into each mode depends on the local climate – and that is what CoolSite measures, hour by hour, for six cooling designs.
 
 CoolSite covers **air-side cooling** only – direct and indirect outside air, with or without evaporative assist. Liquid cooling (direct-to-chip, immersion) is out of scope.
 
@@ -60,7 +60,7 @@ Full explanation and evidence: [docs/engineering_highlights.md](docs/engineering
 
 ## Tech stack
 
-Python · PySpark · Delta Lake · Azure Databricks (Unity Catalog, Volumes, Jobs, Asset Bundles, SQL warehouse, AI/BI dashboards) · SQL · pytest · ruff · uv · GitHub Actions · GeoPandas · rasterio (used once to add river basin and climate class to `dim_city`)
+Python · PySpark · Delta Lake · Azure Databricks (Unity Catalog, Volumes, Jobs, Asset Bundles, SQL warehouse, AI/BI dashboards) · SQL · pytest · ruff · uv · GitHub Actions · GeoPandas (spatial join: river basin → water stress) · rasterio (Köppen climate class per city) – both run once to build `dim_city`
 
 ## Repository layout
 
