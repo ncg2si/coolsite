@@ -140,6 +140,8 @@ Main columns (full list: `data/seed/city_list_all.csv`, `cities_all.csv`):
 
 **Baseline water stress** (WRI Aqueduct 4.0): the ratio of total water demand to available renewable surface and groundwater supplies. Water demand includes domestic, industrial, irrigation and livestock uses. Available renewable water supplies include the impact of upstream consumptive water users and large dams on downstream water availability. Higher values indicate more competition among users. Source: Kuzma et al. (2023), *Aqueduct 4.0: Updated Decision-Relevant Global Water Risk Indicators*, WRI.
 
+**Reference year:** the baseline stands for 2019 – a trend value from monthly data 1979–2019 (10-year moving average + Theil–Sen regression), not a 40-year average. `bws_annual_score` is the demand-weighted average of the 12 monthly values; score thresholds: < 10 % low (0–1), 10–20 % low-medium (1–2), 20–40 % medium-high (2–3), 40–80 % high (3–4), > 80 % extremely high (4–5) (Aqueduct 4.0 technical note).
+
 ### dim_year
 `year` (key) · `decade` (e.g. `1980s`) · `reference_period` (`before 1961` / `1961–1990` / `1991–2020` / `recent`; WMO reference periods).
 
