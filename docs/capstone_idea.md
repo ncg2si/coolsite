@@ -186,7 +186,7 @@ Share of hours per cooling mode, direct design:
 
 **MVP** (must work by 15 December)
 - Hourly cooling-mode classification for the **23 European cities**, 1961 to today, in 6 scenarios (direct / indirect × with / without hybrid mode, plus a dry variant of each), with degree-hours ✅
-- Validated, incremental pipeline (bronze → silver → gold star schema) running on **Azure Databricks** ✅ (incremental verified 2 Dec 2026)
+- Validated, incremental pipeline (bronze → silver → gold star schema) running on **Azure Databricks** ✅ (scheduled incremental run verified 6 Dec 2026)
 - Water stress per city (WRI Aqueduct 4.0) in `dim_city` ✅
 - **Databricks AI/BI dashboard** answering: how much free cooling, water vs electricity, which design, and the change since the 1960s ✅
 
