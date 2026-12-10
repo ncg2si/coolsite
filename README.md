@@ -32,8 +32,8 @@ flowchart LR
     BR --> VAL{"Data contract<br/>DQ-01…09"}
     VAL -->|valid| SV["Silver<br/>city × hour<br/>Delta MERGE"]
     VAL -->|invalid| Q["Quarantine<br/>with rule IDs"]
-    SV --> GD["Gold<br/>star schema<br/>2 facts, 4 dims"]
-    REF["Reference data<br/>water stress, seeds"] --> GD
+    SV --> GD["Gold<br/>star schema<br/>2 facts<br/>4 dims"]
+    REF["Reference data<br/>water stress<br/>+ seeds"] --> GD
     GD --> DB["AI/BI<br/>dashboard"]
 ```
 
