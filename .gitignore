@@ -40,8 +40,10 @@ demo_data/
 data/seed/bkup/
 docs/capstone_details.md
 data/seed/cities_global.csv
-data/seed/cities.csv
 data/seed/city_list.csv
 data/seed/city_list_global.csv
 # Declarative 
 .databricks/
+
+# personal working log, kept locally only
+docs/progress_log.md

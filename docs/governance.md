@@ -26,7 +26,7 @@ Where attribution must appear: (README, dashboard footer, presentation last slid
 
 ## 4. Access, credentials and secrets
 - `.env`, `*.pem`, Terraform state: never committed (`.gitignore`).
-- Local storage so far; access and secrets on Azure Databricks: see open items.
+- Runs on Azure Databricks; who has access and where secrets live: see open items.
 
 ## 5. Data retention and reproducibility
 - Bronze keeps the raw API response unchanged → silver and gold can be rebuilt.

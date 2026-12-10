@@ -45,8 +45,8 @@ The same code runs in two places. `src/storage.py` hides the difference: every r
 ## Loads
 
 - **Backfill (done):** 1961–2025, one bronze file per city × year; 23 cities, 1,495 city-years, 13.1 M hours.
-- **Incremental:** watermark = latest hour per city in silver; fetch window = watermark − 7 days to today − 7 days (ERA5-Land arrives about 5 days late); a window crossing 1 January is split per year. Verified on Databricks on 2 Dec 2026. Details: [ADR-002](adr/ADR-002-incremental-loading.md).
-- **Schedule:** monthly is enough for a siting decision based on yearly sums. Currently run by hand from a notebook; next: a monthly Databricks job defined as an Asset Bundle, with an e-mail on failure.
+- **Incremental:** watermark = latest hour per city in silver; fetch window = watermark − 7 days to today − 7 days (ERA5-Land arrives about 5 days late); a window crossing 1 January is split per year. First incremental run on Databricks on 2 Dec 2026; scheduled job run on 6 Dec 2026: per city 192 lookback hours updated, 24 new hours inserted, no duplicates. Details: [ADR-002](adr/ADR-002-incremental-loading.md).
+- **Schedule:** monthly is enough for a siting decision based on yearly sums. A Databricks job defined as an Asset Bundle (`databricks.yml`): 1st of the month, e-mail on failure; the schedule ships paused ([runbook](runbook.md)).
 - **Gold** is rebuilt from silver at the end of every run.
 
 ## Reference data

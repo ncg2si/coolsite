@@ -10,4 +10,6 @@
 | `architecture.md` | data flow from the sources to the dashboard |
 | `adr/` | architecture decision records |
 | `governance.md` | licences, attribution, usage limits, privacy, secrets |
+| `runbook.md` | first run, checks after a run, what to do when a run fails, what to deploy after a change |
+| `engineering_highlights.md` | full explanation and evidence for the highlights in the main README |
 | `figures/` | diagrams and charts used in the docs and the presentation |

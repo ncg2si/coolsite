@@ -4,7 +4,7 @@ Researched 2026-11-12 from the providers' own documentation. "Not verified" = co
 
 ## Decision
 - **Main source: ERA5 via the Open-Meteo Historical Weather API.** The only candidate that is hourly, gap-free, covers every city since 1961 and uses one method everywhere, so cities can be compared fairly.
-- **Cross-check: Meteostat** (station observations) for 2–3 cities, to measure how far ERA5 is from real measurements.
+- **Cross-check: Meteostat** (station observations) for 2–3 cities, to measure how far ERA5 is from real measurements. *Not done yet – planned after the capstone.*
 - **Rejected: ECA&D.** Daily series only; the cooling-mode classification needs hours. No dew point.
 
 ## Finding to act on: pin the model
@@ -17,7 +17,7 @@ The Open-Meteo historical API defaults to "Best match", which "combines IFS HRES
 | Hourly? | Yes | Yes | No, daily series only |
 | Temperature, humidity, dew point? | Yes, all three | Temperature and relative humidity confirmed; dew point not verified | Daily relative humidity and min/mean/max temperature; no dew point |
 | Since when? (need 1961) | ERA5 from 1940; ERA5-Land from 1950 | Depends on the station; Frankfurt Airport hourly from 1926 | Depends on the station; not verified |
-| Covers all 23 cities? | Yes, global grid (0.25°, about 25 km) | Not verified per city | Not verified per city |
+| Covers all 23 cities? | Yes, global grid: ERA5 0.25° (about 25 km); ERA5-Land, used in this project, 0.1° (about 9 km) | Not verified per city | Not verified per city |
 | Gaps? | None (model output) | Yes; bulk files fill gaps with model data, marked in `_source` columns | Not verified |
 | Same method everywhere? | Yes, if one model is pinned | No: different stations, instruments, providers | No: series from many providers |
 | Licence | CC BY 4.0 with attribution; free API tier for non-commercial use only | CC BY 4.0, commercial use allowed; credit Meteostat and the original provider | Non-commercial research and education only; citation required |

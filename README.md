@@ -48,7 +48,7 @@ Runs on **Azure Databricks** (Unity Catalog, Delta Lake, Volumes) and locally wi
 | **Data contract + quarantine** | Versioned contract (DQ-01…09): structural errors stop the run, bad rows go to a quarantine table, and Delta `CHECK` constraints on silver also guard my own wet-bulb calculation. |
 | **Runs on its own** | Monthly Databricks job defined as code (Asset Bundle), e-mail on failure, and a SQL alert when the newest data is more than 40 days old. |
 | **Same code, laptop or Databricks** | Only the storage layer differs (Parquet locally, Delta in Unity Catalog on Databricks); the pipeline logic is the same. |
-| **Tested** | 56 pytest functions, at least one for every contract rule, run with ruff in GitHub Actions on pull requests to `main`; 18 SQL checks on gold. |
+| **Tested** | 56 pytest functions, at least one for every contract rule, run with ruff in GitHub Actions on every push and pull request to `main`; 18 SQL checks on gold. |
 | **Performance** | ~90 s → ~14 s per city-year on Databricks, found in the Spark UI: fewer Spark actions and fewer shuffle partitions. |
 | **Data model** | Star schema in gold: two fact tables, four dimensions. Cooling thresholds live in `dim_scenario`, so a new design variant is a new row, not new code. |
 
@@ -72,7 +72,7 @@ scripts/             one-off and demo scripts (failure demo, quarantine injectio
 dashboard/           SQL behind the dashboard datasets
 docs/                data contract, data model, architecture, decision records, figures
 databricks.yml       the monthly job as a Databricks Asset Bundle
-.github/workflows/   CI: ruff and pytest on every push and pull request
+.github/workflows/   CI: ruff and pytest on every push and pull request to main
 ```
 
 ## Run it locally
@@ -132,7 +132,7 @@ First run: the backfill needs about 3 runs, one per day (API limit). Monitoring,
 
 ## Data sources
 
-Weather: [Open-Meteo Historical Weather API](https://open-meteo.com/) (ERA5-Land, Copernicus Climate Change Service). Water stress: [WRI Aqueduct 4.0](https://www.wri.org/research/aqueduct-40-updated-decision-relevant-global-water-risk-indicators) (Kuzma et al., 2023). See [governance](docs/governance.md) for licences and attribution.
+Weather: [Open-Meteo Historical Weather API](https://open-meteo.com/) (ERA5-Land, Copernicus Climate Change Service). Water stress: [WRI Aqueduct 4.0](https://www.wri.org/research/aqueduct-40-updated-decision-relevant-global-water-risk-indicators) (Kuzma et al., 2023). Climate class: [Köppen-Geiger 1991–2020](https://www.nature.com/articles/s41597-023-02549-6) (Beck et al., 2023). City coordinates: Open-Meteo Geocoding API, based on [GeoNames](https://www.geonames.org). See [governance](docs/governance.md) for licences and attribution.
 
 ---
 Capstone project, Data Engineering bootcamp (neuefische / SPICED), 2026 · Cam Lai Ngo
