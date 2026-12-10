@@ -43,14 +43,16 @@ Runs on **Azure Databricks** (Unity Catalog, Delta Lake, Volumes) and locally wi
 
 | | |
 |---|---|
-| **Incremental load** | One backfill 1961–2025, then a monthly incremental run. **Watermark** = the latest hour per city already in silver; it is derived on every run, not stored, so a failed run cannot move it. **Fetch window:** from 7 days *before* the watermark (to pick up late corrections of recent days) up to 7 days *before today* (ERA5-Land is published with a delay of about 5 days). **Upsert:** silver is updated with a Delta `MERGE` on `(city, time)` – an hour that already exists is updated, a new hour is inserted – so loading the same hour twice never creates a duplicate. **Tested on Databricks:** scheduled job run on 6 Dec 2026, watermark 28 Nov 23:00 → fetch window 21–29 Nov. Per city, 21–28 Nov (192 hours) already in silver → updated; 29 Nov (24 hours) new → inserted. No duplicate `(city, time)` keys. |
-| **Immutable bronze** | Every fetch is a new file named `<start>_<end>__fetched_<UTC>.json`. A failed run restarts from the same watermark without calling the API again for windows already in bronze (failure demo: `scripts/failure_demo.py`). |
-| **Data contract + quarantine** | Structural gate (DQ-01/02), dataset rules (time range, duplicates, gaps) and row rules (DQ-06…09). Invalid rows go to a quarantine table with the IDs of the rules they broke. A configurable error budget decides when a file fails the run (default: more than 2 unusable hours per file). Delta `CHECK` constraints on silver enforce the row rules again at write time, plus two the contract does not cover: the keys `(city, time)` are never null, and the computed wet-bulb temperature is plausible (between dew point − 1 °C and air temperature + 1 °C) – a guard against bugs in my own calculation, not in the source data. |
-| **Runs on its own** | A monthly Databricks job, defined as code in `databricks.yml` (Databricks Asset Bundle): 1st of each month, 09:00 Europe/Berlin, e-mail on failure (the schedule ships paused – set `pause_status: UNPAUSED` to turn it on). A SQL alert fires when the newest data is more than 40 days old – it catches a job that did not run at all. |
-| **Same code, laptop or Databricks** | Locally, silver is Parquet partitioned by city and year, and the upsert is an anti-join plus union. On Databricks, it is one unpartitioned Delta table in Unity Catalog and the upsert is a `MERGE` – the data is far below the size where partitioning pays off. |
-| **Tested** | pytest suite (56 test functions: classification, validation, incremental windows, watermarks, upserts, storage); every data contract rule DQ-01…09 has at least one unit test. The suite runs with ruff in GitHub Actions on every push and pull request. 18 SQL checks on gold (unique keys, completeness in both directions, hours and degree-hours conserved, referential integrity). `scripts/inject_bad_rows.py` injects two bad hours to prove the quarantine fires. |
-| **Performance** | Cut from ~90 s to ~14 s per city-year on Databricks by reading the Spark UI and combining many small Spark actions. |
-| **Data model** | `fact_cooling_hours` (city × year × design × mode) and `fact_city_year` (completeness per city-year) with `dim_city`, `dim_year`, `dim_scenario`, `dim_mode`. Thresholds live in `dim_scenario`, so a new variant of a cooling design is a new row, not new code. |
+| **Incremental load** | Monthly run with a watermark and a Delta `MERGE` on `(city, time)`: loading the same hour twice never creates a duplicate. Verified on a scheduled Databricks run (6 Dec 2026). |
+| **Immutable bronze** | Every API response is stored unchanged as a new file, so a failed run or a changed pipeline is replayed without calling the API again. |
+| **Data contract + quarantine** | Versioned contract (DQ-01…09): structural errors stop the run, bad rows go to a quarantine table, and Delta `CHECK` constraints on silver also guard my own wet-bulb calculation. |
+| **Runs on its own** | Monthly Databricks job defined as code (Asset Bundle), e-mail on failure, and a SQL alert when the newest data is more than 40 days old. |
+| **Same code, laptop or Databricks** | Only the storage layer differs (Parquet locally, Delta in Unity Catalog on Databricks); the pipeline logic is the same. |
+| **Tested** | 56 pytest functions, at least one for every contract rule, run with ruff in GitHub Actions on pull requests to `main`; 18 SQL checks on gold. |
+| **Performance** | ~90 s → ~14 s per city-year on Databricks, found in the Spark UI: fewer Spark actions and fewer shuffle partitions. |
+| **Data model** | Star schema in gold: two fact tables, four dimensions. Cooling thresholds live in `dim_scenario`, so a new design variant is a new row, not new code. |
+
+Full explanation and evidence: [docs/engineering_highlights.md](docs/engineering_highlights.md)
 
 ![Same sites, different designs: share of cooling modes per city](docs/figures/dashboard_design.png)
 
@@ -120,6 +122,7 @@ First run: the backfill needs about 3 runs, one per day (API limit). Monitoring,
 
 ## Documentation
 
+- [Engineering highlights](docs/engineering_highlights.md) – full explanation and evidence for each highlight
 - [Data contract](docs/data_contract.md) – what the source must deliver (schema, rules DQ-01…09, severity policy) and what silver guarantees (CHECK constraints)
 - [Data model](docs/data_model.md) – grain, keys and columns of every table
 - [ADR-002: Incremental loading](docs/adr/ADR-002-incremental-loading.md)
