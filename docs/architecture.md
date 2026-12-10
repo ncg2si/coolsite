@@ -57,6 +57,5 @@ The same code runs in two places. `src/storage.py` hides the difference: every r
 
 ## Next
 
-- Monthly Databricks job (Asset Bundle) and CI with GitHub Actions (ruff + pytest)
 - Ember renewable share per country
 - A Power BI report on the same gold tables (after the capstone)

@@ -132,7 +132,7 @@ First run: the backfill needs about 3 runs, one per day (API limit). Monitoring,
 
 ## Data sources
 
-Weather: [Open-Meteo Historical Weather API](https://open-meteo.com/) (ERA5-Land, Copernicus Climate Change Service). Water stress: WRI Aqueduct 4.0 (Kuzma et al., 2023). See [governance](docs/governance.md) for licences and attribution.
+Weather: [Open-Meteo Historical Weather API](https://open-meteo.com/) (ERA5-Land, Copernicus Climate Change Service). Water stress: [WRI Aqueduct 4.0](https://www.wri.org/research/aqueduct-40-updated-decision-relevant-global-water-risk-indicators) (Kuzma et al., 2023). See [governance](docs/governance.md) for licences and attribution.
 
 ---
 Capstone project, Data Engineering bootcamp (neuefische / SPICED), 2026 · Cam Lai Ngo
