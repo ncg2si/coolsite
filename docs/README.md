@@ -4,7 +4,7 @@
 |---|---|
 | `capstone_idea.md` | problem, end user, key question, cooling modes and designs |
 | `cities.md` | which cities are compared, and the selection rule |
-| `second_source_assessment.md` | candidate datasets, main source + cross-check, selection rationale |
+| `data_source_assessment.md` | why Open-Meteo (ERA5-Land): what was needed, what was checked, alternatives compared on paper |
 | `data_contract.md` | source schema, quality rules DQ-01..09, severity policy, change log |
 | `data_model.md` | tables, grain, keys, relationships, columns; star schema and ER diagram |
 | `architecture.md` | data flow from the sources to the dashboard |
