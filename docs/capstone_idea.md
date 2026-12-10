@@ -123,7 +123,7 @@ Direct design (`air_direct`), hours 2016–2025; right: free-cooling share by de
 - **API quota** (10,000 weighted calls per day, free tier, non-commercial) → resumable backfill with a daily budget.
 - **Cloud cost and trial limits** on Azure → budget alert, single-node auto-terminating cluster, local pipeline as fallback.
 
-**Out of scope:** grid waiting time, electricity prices, fibre, permits, land; per-facility PUE/WUE (confidential). CoolSite answers the **climate** part of the siting decision; grid waiting time is a candidate future layer.
+**Out of scope:** grid waiting time, electricity prices, the renewable share of the electricity, fibre, permits, land; per-facility PUE/WUE (confidential). CoolSite answers the **climate** part of the siting decision. The renewable share per country (Ember) is the planned next reference table; grid waiting time is a candidate future layer.
 
 **Next:** see *What's next* in the [README](../README.md#whats-next).
 
