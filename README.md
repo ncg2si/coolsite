@@ -60,7 +60,16 @@ Full explanation and evidence: [docs/engineering_highlights.md](docs/engineering
 
 ## Tech stack
 
-Python · PySpark · Delta Lake · Azure Databricks (Unity Catalog, Volumes, Jobs, Asset Bundles, SQL warehouse, AI/BI dashboards) · SQL · pytest · ruff · uv · GitHub Actions · GeoPandas (spatial join: river basin → water stress) · rasterio (Köppen climate class per city) – both run once to build `dim_city`
+| Purpose | Tools |
+|---|---|
+| Platform | Azure Databricks (Unity Catalog, Volumes, Jobs, SQL warehouse) |
+| Processing | Python · PySpark · SQL |
+| Storage | Delta Lake (Databricks) · Parquet (local) |
+| Orchestration | Databricks Asset Bundle (monthly job as code) |
+| Serving | Databricks AI/BI dashboard |
+| Quality and CI | data contract · Delta `CHECK` constraints · pytest · ruff · GitHub Actions |
+| Packaging | uv |
+| Reference data (run once to build `dim_city`) | GeoPandas – spatial join: river basin → water stress · rasterio – Köppen climate class per city |
 
 ## Repository layout
 
