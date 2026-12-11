@@ -172,6 +172,6 @@ Columns: `mode` (key: free / evaporative / hybrid / chiller – must match `clas
 
 ## 5. Open items
 - [ ] Zero-hour modes: one row per mode even with 0 hours (needed for charts)
-- [x] Star-schema data tests: unique keys, referential integrity, balance – 18 SQL checks in `tests/manual/star_schema_checks.sql`
+- [x] Star-schema data tests: unique keys, referential integrity, completeness, balance – 22 dbt tests in `coolsite_dbt/` (run with `dbt test`)
 - [ ] `iso3` in `dim_city` (only needed for country-level data such as Ember)
 - [ ] Extensions: scenario `liquid_w40`; threshold slider via a temperature histogram (A only). The no-water variant is built: `air_direct_dry`, `air_indirect_dry`
