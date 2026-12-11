@@ -8,9 +8,6 @@
 # Python cache
 __pycache__/
 
-#  macOS junk files
-.DS_Store
-
 # Pipeline data - can be re-downloaded from the API
 data/bronze/
 data/silver/
@@ -29,13 +26,9 @@ logs/
 # Exploratory
 notebooks/
 
-# AI
-CLAUDE.md
-
 data/reference/
 # demo data for failure demo
 demo_data/
-.vscode/
 
 data/seed/bkup/
 docs/capstone_details.md
@@ -45,5 +38,4 @@ data/seed/city_list_global.csv
 # Declarative 
 .databricks/
 
-# personal working log, kept locally only
-docs/progress_log.md
+
