@@ -1,0 +1,74 @@
+version: 2
+
+sources:
+  - name: gold 
+    schema: gold
+    tables:
+      - name: dim_city
+        columns:
+          - name: city 
+            tests: [unique, not_null]
+      - name: dim_scenario
+        columns:
+          - name: scenario 
+            tests: [unique, not_null]
+      - name: dim_mode
+        columns:
+          - name: mode
+            tests: [unique, not_null]
+      - name: dim_year
+        columns:
+          - name: year 
+            tests: [unique, not_null]
+      - name: fact_cooling_hours
+        columns:
+          - name: mode
+            tests:
+              - relationships:
+                  arguments:
+                    to: source('gold', 'dim_mode')
+                    field: mode
+          - name: scenario
+            tests:
+              - relationships:
+                  arguments: 
+                    to: source('gold', 'dim_scenario')
+                    field: scenario
+          - name: city
+            tests:
+              - relationships:
+                  arguments:
+                      to: source('gold', 'dim_city')
+                      field: city
+          - name: year
+            tests:
+              - relationships:
+                  arguments: 
+                      to: source('gold', 'dim_year')
+                      field: year
+        tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments: 
+                combination_of_columns: [city, year, scenario, mode]
+      - name: fact_city_year
+        columns:
+          - name: city
+            tests:
+              - relationships:
+                  arguments: 
+                      to: source('gold', 'dim_city')
+                      field: city
+          - name: year
+            tests:
+              - relationships:
+                  arguments:
+                      to: source('gold', 'dim_year')
+                      field: year
+        tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments: 
+                combination_of_columns: [city, year]
+  - name: silver
+    schema: silver
+    tables:
+      - name: weather_hourly
