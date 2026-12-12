@@ -98,7 +98,7 @@ Details: [README](../README.md) · [architecture.md](architecture.md) · [data_c
 - **PySpark + Spark SQL**, built and tested **locally first** (guaranteed, gradable fallback), then migrated to **Azure Databricks** – same engine, no rewrite. Water stress is prepared once with GeoPandas (spatial join) and stored as a seed.
 - **Why Databricks and Azure:** Azure Databricks with PySpark is the stack data-engineering job ads in the Stuttgart region ask for most often. Technically, it fits the pipeline's operation rather than its size: **Delta Lake `MERGE`** for safe, idempotent upserts of late and corrected data; **Unity Catalog** for access control and lineage; **scheduled jobs** that do not depend on a laptop (a monthly job in an Asset Bundle); one governed place the dashboard reads from.
 - Portability rules: logic separate from I/O, all paths and thresholds in config, secrets only in environment variables, Git from the start.
-- **Tests:** pytest suite (56 test functions: classification incl. degree-hours, wet-bulb, validation rules, incremental windows, retry, upsert, storage, coverage, mode counts); 18 SQL checks on gold (unique keys, completeness, conservation of hours and degree-hours, referential integrity); a failure demo shows recovery after a failed run; an injection script proves the quarantine fires.
+- **Tests:** pytest suite (56 test functions: classification incl. degree-hours, wet-bulb, validation rules, incremental windows, retry, upsert, storage, coverage, mode counts); 22 dbt tests on gold (unique keys, completeness, conservation of hours and degree-hours, referential integrity); a failure demo shows recovery after a failed run; an injection script proves the quarantine fires.
 
 ## 8. First results – from the dashboard
 
@@ -109,7 +109,7 @@ Direct design (`air_direct`), hours 2016–2025; right: free-cooling share by de
 - **Frankfurt (baseline):** free cooling in 90.3 % of the hours, the chiller in 8.0 %.
 - **Dry heat vs humid heat:** Madrid needs **water** (evaporative cooling, 12.5 % of the hours); Barcelona needs **electricity** (chiller, 35.9 %) – its air is often too humid to use.
 - **Free cooling is shrinking** in all four cities since the 1990s.
-- **Data checks on gold:** no duplicate keys; per city × year × scenario, the hours of all modes add up exactly to the hours in silver; only the current year (2026) is flagged incomplete (`tests/manual/star_schema_checks.sql`).
+- **Data checks on gold:** no duplicate keys; per city × year × scenario, the hours of all modes add up exactly to the hours in silver; only the current year (2026) is flagged incomplete (dbt tests in `coolsite_dbt/`).
 
 ## 9. Scope, risks and next steps
 

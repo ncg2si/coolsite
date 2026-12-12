@@ -48,7 +48,7 @@ Runs on **Azure Databricks** (Unity Catalog, Delta Lake, Volumes) and locally wi
 | **Data contract + quarantine** | Versioned contract (DQ-01…09): structural errors stop the run, bad rows go to a quarantine table, and Delta `CHECK` constraints on silver also guard my own wet-bulb calculation. |
 | **Runs on its own** | Monthly Databricks job defined as code (Asset Bundle), e-mail on failure, and a SQL alert when the newest data is more than 40 days old. |
 | **Same code, laptop or Databricks** | Only three small modules know where they run (paths, storage layer, Spark session); the pipeline logic is the same (Parquet locally, Delta in Unity Catalog on Databricks). |
-| **Tested** | 56 pytest functions, at least one for every contract rule, run with ruff in GitHub Actions on every push and pull request to `main`; 18 SQL checks on gold. |
+| **Tested** | 56 pytest functions, at least one for every contract rule, run with ruff in GitHub Actions on every push and pull request to `main`; 22 dbt tests on gold (keys, references, completeness, balance), run with `dbt test`. |
 | **Performance** | ~90 s → ~14 s per city-year on Databricks, found in the Spark UI: fewer Spark actions and fewer shuffle partitions. |
 | **Data model** | Star schema in gold: two fact tables, four dimensions. Cooling thresholds live in `dim_scenario`, so a new design variant is a new row, not new code. |
 
@@ -67,7 +67,7 @@ Full explanation and evidence: [docs/engineering_highlights.md](docs/engineering
 | Storage | Delta Lake (Databricks) · Parquet (local) |
 | Orchestration | Databricks Asset Bundle (monthly job as code) |
 | Serving | Databricks AI/BI dashboard |
-| Quality and CI | data contract · Delta `CHECK` constraints · pytest · ruff · GitHub Actions |
+| Quality and CI | data contract · Delta `CHECK` constraints · pytest · ruff · GitHub Actions · dbt tests (dbt_utils) on gold |
 | Packaging | uv |
 | Reference data (run once to build `dim_city`) | GeoPandas: spatial join river basin → water stress · rasterio: Köppen climate class per city |
 
@@ -76,7 +76,8 @@ Full explanation and evidence: [docs/engineering_highlights.md](docs/engineering
 ```
 src/                 pipeline code: ingest, validate, transform, classify, aggregate, incremental, storage
 workflows/           entry points: full pipeline and incremental load
-tests/               pytest suite; tests/manual/ holds the SQL checks on gold
+tests/               pytest suite
+coolsite_dbt/        dbt tests on the gold tables (dbt only tests, it builds nothing)
 scripts/             one-off and demo scripts (failure demo, quarantine injection)
 dashboard/           SQL behind the dashboard datasets
 docs/                data contract, data model, architecture, decision records, figures
